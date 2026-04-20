@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mapa del Tesoro de Newton</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        font-family: "Segoe UI", sans-serif;
+        color: white;
+        text-align: center;
+        background: url("mapa2.png") no-repeat center center;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-color: #1b120a; /* color parecido al mapa */
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: radial-gradient(
+          rgba(0, 0, 0, 0.2) 1px,
+          transparent 1px
+        );
+        background-size: 12px 12px;
+        opacity: 0.4;
+      }
+
+      h1 {
+        margin: 10px;
+        text-shadow: 2px 2px 5px black;
+      }
+      .progress-bar {
+        width: 60%;
+        height: 15px;
+        background: rgba(0, 0, 0, 0.6);
+        margin: 5px auto;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .progress {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #00f0ff, #00ff88);
+      }
+      .rocket {
+        font-size: 26px;
+      }
+
+      #startScreen {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        color: white;
+      }
+
+      #startScreen h2 {
+        font-size: 28px;
+        margin-bottom: 15px;
+      }
+
+      #startScreen input {
+        padding: 12px;
+        border-radius: 12px;
+        border: none;
+        outline: none;
+        width: 250px;
+        text-align: center;
+        margin-bottom: 15px;
+        font-size: 16px;
+      }
+
+      .avatar {
+        font-size: 45px;
+        cursor: pointer;
+        margin: 10px;
+        display: inline-block;
+        transition: 0.3s;
+      }
+
+      .avatar:hover {
+        transform: scale(1.2);
+      }
+
+      .selected {
+        outline: 3px solid #00f0ff;
+        border-radius: 12px;
+        background: rgba(0, 240, 255, 0.2);
+      }
+
+      #startScreen button {
+        margin-top: 20px;
+        padding: 12px;
+        width: 220px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #00f0ff, #00ff88);
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+
+      #startScreen button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 15px rgba(0, 255, 200, 0.6);
+      }
+      .avatar {
+        font-size: 40px;
+        cursor: pointer;
+        margin: 10px;
+        display: inline-block;
+      }
+      .selected {
+        outline: 3px solid yellow;
+        border-radius: 10px;
+      }
+
+      .map {
+        position: relative;
+        width: 100%;
+        height: calc(100vh - 120px);
+      }
+      .point {
+        position: absolute;
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.6);
+        border: 2px solid gold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: 0.3s;
+        font-weight: bold;
+      }
+      .point:hover {
+        transform: scale(1.2);
+        background: rgba(255, 215, 0, 0.7);
+      }
+      .completed {
+        background: rgba(0, 255, 100, 0.7) !important;
+      }
+
+      #p1 {
+        top: 2%;
+        left: 30%;
+      }
+      #p2 {
+        top: 15%;
+        right: 30%;
+      }
+      #p3 {
+        top: 50%;
+        left: 30%;
+      }
+      #p4 {
+        top: 40%;
+        right: 25%;
+      }
+      #p5 {
+        bottom: 25%;
+        left: 40%;
+      }
+      #p6 {
+        bottom: 35%;
+        right: 35%;
+      }
+
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        display: none;
+        justify-content: center;
+        align-items: center;
+      }
+      .modal-content {
+        background: #111;
+        padding: 20px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 400px;
+      }
+      button {
+        width: 100%;
+        margin: 8px 0;
+        padding: 10px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .close-btn {
+        background: #444;
+      }
+
+      #resetBtn {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #ff4d4d, #ff0000);
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+        z-index: 5;
+      }
+
+      #resetBtn {
+        position: absolute;
+        bottom: 25px;
+        right: 25px;
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #3a2b1f, #1b120a);
+        border: 2px solid gold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+        transition: 0.3s;
+        z-index: 6;
+      }
+
+      #resetBtn:hover {
+        transform: scale(1.2) rotate(90deg);
+        box-shadow: 0 0 15px gold;
+      }
+
+      #finalScreen {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.9);
+        padding: 30px;
+        border-radius: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="startScreen">
+      <h2>🎮 Bienvenido explorador</h2>
+      <input
+        id="nameInput"
+        placeholder="Ingresa tu nombre"
+        style="padding: 10px; border-radius: 10px; border: none"
+      />
+      <p>Elige tu avatar</p>
+      <div>
+        <span class="avatar" onclick="selectAvatar(this)">🧑‍🚀</span>
+        <span class="avatar" onclick="selectAvatar(this)">👩‍🚀</span>
+        <span class="avatar" onclick="selectAvatar(this)">🤖</span>
+        <span class="avatar" onclick="selectAvatar(this)">🧙‍♂️</span>
+      </div>
+      <button onclick="startGame()">Iniciar misión</button>
+    </div>
+
+    <h1 id="playerInfo"></h1>
+    <div id="resetBtn" onclick="resetGame()">⚙️</div>
+    <div class="progress-bar"><div id="progress" class="progress"></div></div>
+    <div class="rocket" id="rocket">🚀</div>
+
+    <div class="map">
+      <div id="p1" class="point" onclick="openChallenge(1)">1</div>
+      <div id="p2" class="point" onclick="openChallenge(2)">2</div>
+      <div id="p3" class="point" onclick="openChallenge(3)">3</div>
+      <div id="p4" class="point" onclick="openChallenge(4)">5</div>
+      // corregido número de 4 a 5
+      <div id="p5" class="point" onclick="openChallenge(5)">6</div>
+      // corregido número de 5 a 6
+      <div id="p6" class="point" onclick="openChallenge(6)">4</div>
+      // corregido número de 6 a 4
+    </div>
+
+    <div id="modal" class="modal">
+      <div class="modal-content">
+        <h2 id="title"></h2>
+        <p id="question"></p>
+        <div id="answers"></div>
+        <p id="feedback"></p>
+        <button class="close-btn" onclick="closeModal()">Cerrar</button>
+      </div>
+    </div>
+
+    <div id="finalScreen">
+      <h2 id="finalMessage"></h2>
+      <button onclick="closeFinal()">Seguir explorando</button>
+      <button onclick="restart()">Reiniciar</button>
+    </div>
+
+    <script>
+      let completed = JSON.parse(localStorage.getItem("progress")) || 0;
+      let solved = JSON.parse(localStorage.getItem("solved")) || {};
+      let player = JSON.parse(localStorage.getItem("player")) || null;
+      let avatarSelected = null;
+
+      if (player) {
+        document.getElementById("startScreen").style.display = "none";
+        initPlayer();
+      }
+
+      function selectAvatar(el) {
+        document
+          .querySelectorAll(".avatar")
+          .forEach((a) => a.classList.remove("selected"));
+        el.classList.add("selected");
+        avatarSelected = el.innerText;
+      }
+
+      function startGame() {
+        let name = document.getElementById("nameInput").value;
+        if (!name || !avatarSelected) {
+          alert("Completa nombre y avatar");
+          return;
+        }
+        player = { name, avatar: avatarSelected };
+        localStorage.setItem("player", JSON.stringify(player));
+        document.getElementById("startScreen").style.display = "none";
+        initPlayer();
+      }
+
+      function initPlayer() {
+        document.getElementById("playerInfo").innerText =
+          `${player.avatar} ${player.name}`;
+        updateUI();
+      }
+
+      const challenges = {
+        1: {
+          title: "Inercia",
+          question: "Si fuerza neta=0...",
+          answers: ["Se detiene", "Sigue igual", "Acelera"],
+          correct: 1,
+        },
+        2: {
+          title: "Fuerza",
+          question: "F=10,m=2,a=?",
+          answers: ["2", "5", "10"],
+          correct: 1,
+        },
+        3: {
+          title: "Acción-Reacción",
+          question: "Globo demuestra...",
+          answers: ["1 ley", "2 ley", "3 ley"],
+          correct: 2,
+        },
+        4: {
+          title: "Laboratorio",
+          question: "Más fuerza implica...",
+          answers: ["menos a", "más a", "igual"],
+          correct: 1,
+        },
+        5: {
+          title: "Creativo",
+          question: "Ejemplo de inercia...",
+          answers: ["Bus", "Objeto quieto", "Ambos"],
+          correct: 2,
+        },
+        6: {
+          title: "Aceleración",
+          question: "20/4=?",
+          answers: ["5", "10", "4"],
+          correct: 0,
+        },
+      };
+
+      function openChallenge(id) {
+        document.getElementById("modal").style.display = "flex";
+        document.getElementById("title").innerText = challenges[id].title;
+        document.getElementById("question").innerText = challenges[id].question;
+        let answersDiv = document.getElementById("answers");
+        answersDiv.innerHTML = "";
+        challenges[id].answers.forEach((ans, i) => {
+          let btn = document.createElement("button");
+          btn.innerText = ans;
+          btn.onclick = () => checkAnswer(id, i, challenges[id].correct);
+          answersDiv.appendChild(btn);
+        });
+      }
+
+      function closeModal() {
+        document.getElementById("modal").style.display = "none";
+        document.getElementById("feedback").innerText = "";
+      }
+
+      function checkAnswer(id, sel, correct) {
+        let feedback = document.getElementById("feedback");
+        if (solved[id]) {
+          feedback.innerText = "Ya completado";
+          return;
+        }
+        if (sel === correct) {
+          completed++;
+          solved[id] = true;
+          document.getElementById("p" + id).classList.add("completed");
+          feedback.innerText = "✅ Correcto";
+
+          // 🔥 cierre automático del modal
+          setTimeout(() => {
+            closeModal();
+          }, 800);
+        } else {
+          feedback.innerText = "❌ Incorrecto";
+        }
+        localStorage.setItem("progress", JSON.stringify(completed));
+        localStorage.setItem("solved", JSON.stringify(solved));
+        updateUI();
+      }
+
+      function updateUI() {
+        let percent = (completed / 6) * 100; // ahora progreso total
+        document.getElementById("progress").style.width = percent + "%";
+        let rocket = "🚀";
+        for (let i = 0; i < completed; i++) rocket += "⚙️";
+        document.getElementById("rocket").innerText = rocket;
+        Object.keys(solved).forEach((id) => {
+          if (solved[id])
+            document.getElementById("p" + id)?.classList.add("completed");
+        });
+
+        // 🔥 solo mostrar final cuando complete 4 de 6
+        if (completed >= 4) {
+          document.getElementById("finalScreen").style.display = "block";
+          document.getElementById("finalMessage").innerText =
+            `🏆 ¡${player.name}, misión completada!`;
+        }
+      }
+
+      function closeFinal() {
+        document.getElementById("finalScreen").style.display = "none";
+      }
+
+      function restart() {
+        localStorage.clear();
+        location.reload();
+      }
+      function resetGame() {
+        let confirmacion = confirm("¿Seguro que quieres reiniciar la misión?");
+
+        if (confirmacion) {
+          localStorage.clear(); // borra TODO
+          location.reload(); // recarga el juego
+        }
+      }
+    </script>
+  </body>
+</html>
